@@ -25,6 +25,26 @@ block_meta *request_space(size_t size)
     return new_block;
 }
 
+void coalescing()
+{
+    block_meta *actual_block = base;
+
+    while (actual_block && actual_block->next)
+    {
+        if (actual_block->free)
+        {
+            if (actual_block->next->free)
+            {
+                actual_block->size += actual_block->next->size;
+                actual_block->size += META_SIZE; 
+                actual_block->next = actual_block->next->next; 
+            }
+        }
+
+        actual_block = actual_block->next;
+    }
+}
+
 void *my_malloc(size_t size) 
 {
     if (size <= 0)
@@ -79,9 +99,21 @@ void *my_malloc(size_t size)
     return block + 1;
 }
 
-void my_free(void *ptr) {
+void my_free(void *ptr) 
+{
     // TODO: Marcar el bloque como libre.
     // TODO: Fusionar bloques adyacentes (Coalescing).
+
+    if (!ptr)
+    {
+        return; 
+    }
+
+    block_meta *block_ptr = ptr;
+    block_ptr -= 1; 
+    block_ptr->free = 1; 
+
+    coalescing(); 
 }
 
 void *my_calloc(size_t nmemb, size_t size) {

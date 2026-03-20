@@ -1,4 +1,5 @@
 #include <unistd.h> // Para sbrk
+#include <string.h> // Para memset
 #include "mm_malloc.h"
 
 // Inicio de la lista enlazada del heap
@@ -101,9 +102,6 @@ void *my_malloc(size_t size)
 
 void my_free(void *ptr) 
 {
-    // TODO: Marcar el bloque como libre.
-    // TODO: Fusionar bloques adyacentes (Coalescing).
-
     if (!ptr)
     {
         return; 
@@ -116,9 +114,23 @@ void my_free(void *ptr)
     coalescing(); 
 }
 
-void *my_calloc(size_t nmemb, size_t size) {
-    // TODO: Usar my_malloc y luego memset a 0.
-    return NULL;
+void *my_calloc(size_t nmemb, size_t size) 
+{
+    if (nmemb <= 0 || size <= 0)
+    {
+        return NULL; 
+    }
+
+    void* array = my_malloc(nmemb * size);
+
+    if (!array)
+    {
+        return NULL; 
+    }
+
+    memset(array, 0, nmemb * size); 
+
+    return array;
 }
 
 void *my_realloc(void *ptr, size_t size) {

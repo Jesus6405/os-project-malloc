@@ -46,6 +46,31 @@ void coalescing()
     }
 }
 
+// Recibe un bloque de memoria y lo divide en dos de la siguiente manera: 
+//      - Un bloque de memoria de size bytes 
+//      - Un bloque de memoria libre de tamaño original_block->size - META_SIZE - size
+// Si no es posible dividir, no hace nada
+void split(block_meta *original_block, size_t size)
+{
+    int new_block_size = original_block->size - META_SIZE - size; 
+
+    if (new_block_size < 1) // No hay espacio suficiente para hacer una división libre de por lo menos un byte
+    {
+        return; 
+    }
+
+    char *aux_ptr = (char*) original_block; //Para moverse por la memoria byte a byte
+    block_meta *new_block = (block_meta*) (aux_ptr + META_SIZE + size); 
+
+    new_block->free = 1; 
+    new_block->next = original_block->next; 
+    new_block->size = (size_t) new_block_size; 
+
+    original_block->size = size; 
+    original_block->free = 0; 
+    original_block->next = new_block; 
+}
+
 void *my_malloc(size_t size) 
 {
     if (size <= 0)
@@ -133,7 +158,25 @@ void *my_calloc(size_t nmemb, size_t size)
     return array;
 }
 
-void *my_realloc(void *ptr, size_t size) {
-    // TODO: Redimensionar el bloque o moverlo a uno nuevo.
-    return NULL;
+void *my_realloc(void *ptr, size_t size) 
+{
+    if (!ptr || size <= 0)
+    {
+        return NULL; 
+    }
+
+    block_meta *block_ptr = ptr; 
+    block_ptr -= 1;
+
+    if (block_ptr->size >= size)
+    {
+        split(block_ptr, size);
+        return ptr; 
+    }
+
+    void* new_block = my_malloc(size); 
+    memcpy(new_block, ptr, block_ptr->size); 
+    my_free(ptr); 
+
+    return new_block;
 }

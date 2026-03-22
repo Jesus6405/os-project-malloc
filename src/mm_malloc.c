@@ -1,5 +1,5 @@
 #include <unistd.h> // Para sbrk
-#include <string.h> // Para memset
+#include <string.h> // Para memset y memcpy
 #include "mm_malloc.h"
 
 // Inicio de la lista enlazada del heap
@@ -49,10 +49,13 @@ void coalescing()
 // Recibe un bloque de memoria y lo divide en dos de la siguiente manera: 
 //      - Un bloque de memoria de size bytes 
 //      - Un bloque de memoria libre de tamaño original_block->size - META_SIZE - size
-// Si no es posible dividir, no hace nada
+// Si no es posible dividir, solo actualiza el estado del bloque a ocupado y cambia su tamaño a size
 void split(block_meta *original_block, size_t size)
 {
-    int new_block_size = original_block->size - META_SIZE - size; 
+    original_block->size = size; 
+    original_block->free = 0; 
+
+    long int new_block_size = original_block->size - META_SIZE - size; 
 
     if (new_block_size < 1) // No hay espacio suficiente para hacer una división libre de por lo menos un byte
     {
@@ -66,8 +69,6 @@ void split(block_meta *original_block, size_t size)
     new_block->next = original_block->next; 
     new_block->size = (size_t) new_block_size; 
 
-    original_block->size = size; 
-    original_block->free = 0; 
     original_block->next = new_block; 
 }
 
@@ -118,8 +119,7 @@ void *my_malloc(size_t size)
     }
     else
     {
-        block->free = 0; 
-        block->size = size; 
+        split(block, size);
     }
 
     return block + 1;
@@ -132,8 +132,8 @@ void my_free(void *ptr)
         return; 
     }
 
-    block_meta *block_ptr = ptr;
-    block_ptr -= 1; 
+    block_meta *block_ptr = (block_meta*) ptr;
+    block_ptr--; 
     block_ptr->free = 1; 
 
     coalescing(); 

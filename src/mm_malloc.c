@@ -53,10 +53,11 @@ void coalescing()
 // Si no es posible dividir, solo actualiza el estado del bloque a ocupado y cambia su tamaño a size
 void split(block_meta *original_block, size_t size)
 {
+    size_t old_size = original_block->size; 
     original_block->size = size; 
     original_block->free = 0; 
 
-    long int new_block_size = original_block->size - META_SIZE - size; 
+    long int new_block_size = old_size - META_SIZE - size; 
 
     if (new_block_size < 1) // No hay espacio suficiente para hacer una división libre de por lo menos un byte
     {
@@ -172,8 +173,18 @@ void *my_realloc(void *ptr, size_t size)
         return NULL; 
     }
 
-    block_meta *block_ptr = ptr; 
-    block_ptr -= 1;
+    block_meta *block_ptr = (block_meta*) ptr; 
+    block_ptr--;
+
+    if (block_ptr->next)
+    {
+        if (block_ptr->next->free)
+        {
+            block_ptr->size += block_ptr->next->size;
+            block_ptr->size += META_SIZE; 
+            block_ptr->next = block_ptr->next->next; 
+        }
+    }
 
     if (block_ptr->size >= size)
     {
@@ -182,8 +193,14 @@ void *my_realloc(void *ptr, size_t size)
     }
 
     void* new_block = my_malloc(size); 
-    memcpy(new_block, ptr, block_ptr->size); 
-    my_free(ptr); 
 
-    return new_block;
+    if (new_block)
+    {
+        memcpy(new_block, ptr, block_ptr->size); 
+        my_free(ptr); 
+
+        return new_block;
+    }
+
+    return NULL;
 }

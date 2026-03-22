@@ -16,7 +16,7 @@ block_meta *request_space(size_t size)
         return NULL;
     }
 
-    block_meta *new_block = request;
+    block_meta *new_block = (block_meta*) request;
 
     new_block->size = size;
     new_block->next = NULL;
@@ -26,23 +26,24 @@ block_meta *request_space(size_t size)
     return new_block;
 }
 
+// Recorre toda la lista enlazada del heap buscando bloques libres adyacentes.
+// Si encuentra dos bloques libres juntos, los une en un solo bloque libre.
 void coalescing()
 {
-    block_meta *actual_block = base;
+    block_meta *actual_block = (block_meta*) base;
 
     while (actual_block && actual_block->next)
     {
-        if (actual_block->free)
+        if (actual_block->free && actual_block->next->free)
         {
-            if (actual_block->next->free)
-            {
-                actual_block->size += actual_block->next->size;
-                actual_block->size += META_SIZE; 
-                actual_block->next = actual_block->next->next; 
-            }
+            actual_block->size += actual_block->next->size;
+            actual_block->size += META_SIZE; 
+            actual_block->next = actual_block->next->next; 
         }
-
-        actual_block = actual_block->next;
+        else // Solo se avanza al siguiente bloque en el caso de que no haya unión (Esto garantiza unir tres o mas bloques libres seguidos)
+        {
+            actual_block = actual_block->next;
+        }
     }
 }
 

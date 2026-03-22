@@ -161,8 +161,14 @@ void *my_calloc(size_t nmemb, size_t size)
 
 void *my_realloc(void *ptr, size_t size) 
 {
-    if (!ptr || size <= 0)
+    if (!ptr)
     {
+        return my_malloc(size); // Si ptr es NULL, realloc se comporta exactamente igual que malloc(size)
+    } 
+
+    if (size <= 0)
+    {
+        my_free(ptr); // Si el tamaño es 0, realloc se comporta como un free(ptr) y devuelve NULL
         return NULL; 
     }
 

@@ -1,3 +1,6 @@
+// Nombre: Jesús Alfonso Guerrero García
+// C.I: 30.960.664
+
 #include <unistd.h> // Para sbrk
 #include <string.h> // Para memset y memcpy
 #include "mm_malloc.h"
@@ -11,7 +14,7 @@ block_meta *request_space(size_t size)
 {
     void *request = sbrk(size + META_SIZE);
 
-    if (request == (void*)-1)
+    if (request == (void*)-1) // Si sbrk falla retorna (void*)-1
     {
         return NULL;
     }
@@ -50,14 +53,12 @@ void coalescing()
 // Recibe un bloque de memoria y lo divide en dos de la siguiente manera: 
 //      - Un bloque de memoria de size bytes 
 //      - Un bloque de memoria libre de tamaño original_block->size - META_SIZE - size
-// Si no es posible dividir, solo actualiza el estado del bloque a ocupado y cambia su tamaño a size
+// Si no es posible dividir, solo actualiza el estado del bloque a ocupado
 void split(block_meta *original_block, size_t size)
 {
-    size_t old_size = original_block->size; 
-    original_block->size = size; 
     original_block->free = 0; 
 
-    long int new_block_size = old_size - META_SIZE - size; 
+    long int new_block_size = original_block->size - META_SIZE - size; 
 
     if (new_block_size < 1) // No hay espacio suficiente para hacer una división libre de por lo menos un byte
     {
@@ -68,10 +69,11 @@ void split(block_meta *original_block, size_t size)
     block_meta *new_block = (block_meta*) (aux_ptr + META_SIZE + size); 
 
     new_block->free = 1; 
-    new_block->next = original_block->next; 
+    new_block->next = original_block->next; // El next del nuevo bloque es el next del bloque original
     new_block->size = (size_t) new_block_size; 
 
-    original_block->next = new_block; 
+    original_block->next = new_block; // El next del bloque original es el nuevo bloque
+    original_block->size = size; 
 }
 
 void *my_malloc(size_t size) 
@@ -97,7 +99,7 @@ void *my_malloc(size_t size)
             }
         }
 
-        last = actual_block; 
+        last = actual_block; // Pensado para guardar el último bloque (Su next es NULL)
         actual_block = actual_block->next;
     }
 
@@ -105,18 +107,18 @@ void *my_malloc(size_t size)
     {
         block = request_space(size);
 
-        if (!base)
-        {
-            base = block; 
-        }
-        else
-        {
-            last->next = block; 
-        }
-
         if (!block)
         {
             return NULL; 
+        }
+
+        if (!base)
+        {
+            base = block; // En la primera llamada, el puntero al bloque creado es el base
+        }
+        else
+        {
+            last->next = block; // El next del último bloque es el bloque creado
         }
     }
     else
@@ -124,7 +126,7 @@ void *my_malloc(size_t size)
         split(block, size);
     }
 
-    return block + 1;
+    return block + 1; // Asegura que el apuntador retornado va al inicio de los datos y no al inicio del bloque
 }
 
 void my_free(void *ptr) 
@@ -186,7 +188,7 @@ void *my_realloc(void *ptr, size_t size)
         }
     }
 
-    if (block_ptr->size >= size)
+    if (block_ptr->size >= size) // Si el tamaño del bloque actual es mayor que el solicitado, se truncan los datos haciendo un split
     {
         split(block_ptr, size);
         return ptr; 
@@ -196,7 +198,7 @@ void *my_realloc(void *ptr, size_t size)
 
     if (new_block)
     {
-        memcpy(new_block, ptr, block_ptr->size); 
+        memcpy(new_block, ptr, block_ptr->size); // Copia los datos desde ptr a new_block
         my_free(ptr); 
 
         return new_block;
